@@ -22,7 +22,9 @@ WoWeuCN_Tooltips_Interface = {
     transachievement = "翻译成就面板",
     transadvanced = "高级翻译模式",
     transnameplate = "翻译血条姓名版（需安装Plater插件，/reload后生效）",
- }; 
+    modifierkey = "按住指定按键时才显示鼠标提示译文:",
+    modifiernone = "无需按键（总是显示）",
+ };
 
  WoWeuCN_Tooltips_Font1 = "Interface\\AddOns\\WoWeuCN_Tooltips\\Fonts\\woweucn.ttf"; 
  WoWeuCN_Tooltips_Font2 = "Interface\\AddOns\\WoWeuCN_Tooltips\\Fonts\\woweucn.ttf"; 

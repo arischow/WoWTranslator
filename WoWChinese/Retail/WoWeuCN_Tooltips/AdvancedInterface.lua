@@ -410,6 +410,10 @@ function OnHouseTooltip(self, GameTooltip)
     return
   end
 
+  if (not WoWeuCN_Tooltips_IsTranslationKeyDown()) then
+    return
+  end
+
   if (WoWeuCN_Tooltips_DecorMapping ~= nil and self.entryInfo ~= nil and self.entryInfo.entryID ~= nil and self.entryInfo.entryID.recordID ~= nil) then
     local decorID = self.entryInfo.entryID.recordID
     local itemID = WoWeuCN_Tooltips_DecorMapping['' .. decorID]
