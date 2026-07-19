@@ -1,0 +1,29 @@
+name: Publish WoW addons to GitHub Releases
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'WoWChinese/Anniversary/**'
+      - 'WoWChinese/Classic/**'
+      - 'WoWChinese/MoP/**'
+      - 'WoWChinese/Retail/**'
+      - 'NativeLinks/*/NativeLinks/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package addons and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/github-release.sh
