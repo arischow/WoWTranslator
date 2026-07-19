@@ -177,7 +177,11 @@ function WoWeuCN_Quests_CheckVars()
      WoWeuCN_Quests_N_PS["transtitle"] = "1";   
   end
   if (not WoWeuCN_Quests_N_PS["transobjectives"] ) then
-     WoWeuCN_Quests_N_PS["transobjectives"] = "1";   
+     WoWeuCN_Quests_N_PS["transobjectives"] = "1";
+  end
+  -- Initiation - show original English text first (click the Quest ID button to translate)
+  if (not WoWeuCN_Quests_N_PS["defaultoriginal"] ) then
+     WoWeuCN_Quests_N_PS["defaultoriginal"] = "1";
   end
   -- Special variable of the GetQuestID function availability
   if ( WoWeuCN_Quests_N_PS["isGetQuestID"] ) then
@@ -314,6 +318,28 @@ function WoWeuCN_Quests_SlashCommand(msg)
          print ("WOWeuCN - 翻译任务目标状态 : 禁用.");
       end
 
+      -- default original (English first) option
+   elseif (msg=="original on" or msg=="ORIGINAL ON" or msg=="original 1") then
+      if (WoWeuCN_Quests_N_PS["defaultoriginal"]=="1") then
+         print ("WOWeuCN - 默认显示英文原文 : 启用.");
+      else
+         print ("|cffffff00WOWeuCN - 默认显示英文原文 : 启用. 点击任务窗口的 Quest ID 按钮显示中文.");
+         WoWeuCN_Quests_N_PS["defaultoriginal"] = "1";
+      end
+   elseif (msg=="original off" or msg=="ORIGINAL OFF" or msg=="original 0") then
+      if (WoWeuCN_Quests_N_PS["defaultoriginal"]=="0") then
+         print ("WOWeuCN - 默认显示英文原文 : 禁用.");
+      else
+         print ("|cffffff00WOWeuCN - 默认显示英文原文 : 禁用. 任务窗口将直接显示中文.");
+         WoWeuCN_Quests_N_PS["defaultoriginal"] = "0";
+      end
+   elseif (msg=="original" or msg=="ORIGINAL") then
+      if (WoWeuCN_Quests_N_PS["defaultoriginal"]=="1") then
+         print ("WOWeuCN - 默认显示英文原文状态 : 启用.");
+      else
+         print ("WOWeuCN - 默认显示英文原文状态 : 禁用.");
+      end
+
    elseif (msg=="") then
       InterfaceOptionsFrame_Show();
       InterfaceOptionsFrame_OpenToCategory("WoWeuCN-Quests");
@@ -325,6 +351,8 @@ function WoWeuCN_Quests_SlashCommand(msg)
       print ("      /woweucn title off - 禁用标题翻译");
       print ("      /woweucn objectives on  - 启用任务目标翻译");
       print ("      /woweucn objectives off - 禁用任务目标翻译");
+      print ("      /woweucn original on  - 默认显示英文原文, 点击按钮显示中文");
+      print ("      /woweucn original off - 默认直接显示中文翻译");
    end
 end
 
@@ -334,6 +362,7 @@ function WoWeuCN_Quests_SetCheckButtonState()
   WoWeuCN_QuestsCheckButton0.Checkbox:SetChecked(WoWeuCN_Quests_N_PS["active"]=="1");
   WoWeuCN_QuestsCheckButton3.Checkbox:SetChecked(WoWeuCN_Quests_N_PS["transtitle"]=="1");
   WoWeuCN_QuestsCheckButton4.Checkbox:SetChecked(WoWeuCN_Quests_N_PS["transobjectives"]=="1");
+  WoWeuCN_QuestsCheckButton5.Checkbox:SetChecked(WoWeuCN_Quests_N_PS["defaultoriginal"]=="1");
 end
 
 function WoweuCN_LoadOriginalHeaders()
@@ -423,6 +452,14 @@ function WoWeuCN_Quests_BlizzardOptions()
   WoWeuCN_QuestsCheckButton4.Text:SetFont(WoWeuCN_Quests_Font2, 13);
   WoWeuCN_QuestsCheckButton4:SetSize(500, 21)
   WoWeuCN_QuestsCheckButton4.Text:SetText(WoWeuCN_Quests_Interface.transobjectives);
+
+  local WoWeuCN_QuestsCheckButton5 = CreateFrame("CheckButton", "WoWeuCN_QuestsCheckButton5", WoWeuCN_QuestsOptions, "SettingsCheckBoxControlTemplate");
+  WoWeuCN_QuestsCheckButton5:SetPoint("TOPLEFT", WoWeuCN_QuestsOptionsMode1, "BOTTOMLEFT", 0, -45);
+  WoWeuCN_QuestsCheckButton5.Checkbox:SetChecked(WoWeuCN_Quests_N_PS["defaultoriginal"]=="1");
+  WoWeuCN_QuestsCheckButton5.Checkbox:SetScript("OnClick", function(self) if (WoWeuCN_Quests_N_PS["defaultoriginal"]=="0") then WoWeuCN_Quests_N_PS["defaultoriginal"]="1" else WoWeuCN_Quests_N_PS["defaultoriginal"]="0" end; end);
+  WoWeuCN_QuestsCheckButton5.Text:SetFont(WoWeuCN_Quests_Font2, 13);
+  WoWeuCN_QuestsCheckButton5:SetSize(500, 21)
+  WoWeuCN_QuestsCheckButton5.Text:SetText(WoWeuCN_Quests_Interface.defaultoriginal);
 end
 
 
@@ -858,10 +895,15 @@ function WoWeuCN_Quests_QuestPrepare(questEvent)
          end
          
 
-         WoWeuCN_Quests_ToggleButton0:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
-         WoWeuCN_Quests_ToggleButton1:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
-         WoWeuCN_Quests_ToggleButton2:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
-         WoWeuCN_Quests_Translate_On(1);
+         if (WoWeuCN_Quests_N_PS["defaultoriginal"]=="1") then    -- show English first, the button switches to Chinese
+            curr_trans = "0";
+            WoWeuCN_Quests_Translate_Off(1);
+         else
+            WoWeuCN_Quests_ToggleButton0:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
+            WoWeuCN_Quests_ToggleButton1:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
+            WoWeuCN_Quests_ToggleButton2:SetText("Quest ID="..WoWeuCN_Quests_quest_LG.id.." ("..WoWeuCN_Quests_lang..")");
+            WoWeuCN_Quests_Translate_On(1);
+         end
       else	      -- Quest cannot be translated
          WoWeuCN_Quests_ToggleButton0:Disable();
          WoWeuCN_Quests_ToggleButton1:Disable();
