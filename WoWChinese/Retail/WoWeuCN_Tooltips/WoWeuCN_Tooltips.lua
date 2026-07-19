@@ -139,6 +139,10 @@ function WoWeuCN_Tooltips_CheckVars()
   if (not WoWeuCN_Tooltips_N_PS["nameonly"] ) then
      WoWeuCN_Tooltips_N_PS["nameonly"] = "0";
   end
+  -- Initiation - modifier key to show tooltip translation (NONE/SHIFT/CTRL/ALT)
+  if (not WoWeuCN_Tooltips_N_PS["modifierkey"] ) then
+     WoWeuCN_Tooltips_N_PS["modifierkey"] = "NONE";
+  end
     -- Path version info
   if (not WoWeuCN_Tooltips_N_PS["patch"]) then
      WoWeuCN_Tooltips_N_PS["patch"] = GetBuildInfo();
@@ -197,6 +201,17 @@ function WoWeuCN_Tooltips_SlashCommand(msg)
          WoWeuCN_Tooltips_ToggleButton3:Disable();
       end
 
+    elseif (string.lower(string.sub(msg, 1, 3))=="key") then
+      local value = string.upper(strtrim(string.sub(msg, 4)));
+      if (value=="SHIFT" or value=="CTRL" or value=="ALT") then
+         WoWeuCN_Tooltips_N_PS["modifierkey"] = value;
+         print ("|cffffff00WOWeuCN - Tooltips 将只在按住 "..value.." 键时显示鼠标提示译文.");
+      elseif (value=="NONE") then
+         WoWeuCN_Tooltips_N_PS["modifierkey"] = "NONE";
+         print ("|cffffff00WOWeuCN - Tooltips 鼠标提示译文将始终显示.");
+      else
+         print ("WOWeuCN-Tooltips - 用法: /woweucn-tooltips key shift|ctrl|alt|none");
+      end
     elseif (msg=="") then
         InterfaceOptionsFrame_Show();
         InterfaceOptionsFrame_OpenToCategory("WoWeuCN-Tooltips");
@@ -204,7 +219,16 @@ function WoWeuCN_Tooltips_SlashCommand(msg)
       print ("WOWeuCN-Tooltips - 指令说明:");
       print ("      /woweucn-tooltips on  - 启用Tooltips翻译模块");
       print ("      /woweucn-tooltips off - 禁用Tooltips翻译模块");
+      print ("      /woweucn-tooltips key shift|ctrl|alt|none - 设置按住显示译文的按键");
    end
+end
+
+local WoWeuCN_Tooltips_ModifierButtons = {}
+
+local function WoWeuCN_Tooltips_UpdateModifierCheckButtons()
+  for value, button in pairs(WoWeuCN_Tooltips_ModifierButtons) do
+    button.Checkbox:SetChecked(WoWeuCN_Tooltips_N_PS["modifierkey"] == value);
+  end
 end
 
 function WoWeuCN_Tooltips_SetCheckButtonState()
@@ -216,6 +240,7 @@ function WoWeuCN_Tooltips_SetCheckButtonState()
   WoWeuCN_TooltipsCheckButton6.Checkbox:SetChecked(WoWeuCN_Tooltips_N_PS["transachievement"]=="1");
   WoWeuCN_TooltipsCheckButton7.Checkbox:SetChecked(WoWeuCN_Tooltips_N_PS["transadvanced"]=="1");
   WoWeuCN_TooltipsCheckButton8.Checkbox:SetChecked(WoWeuCN_Tooltips_N_PS["transnameplate"]=="1");
+  WoWeuCN_Tooltips_UpdateModifierCheckButtons();
 end
 
 function WoWeuCN_Tooltips_BlizzardOptions()
@@ -319,6 +344,35 @@ function WoWeuCN_Tooltips_BlizzardOptions()
   WoWeuCN_TooltipsCheckButton8.Text:SetFont(WoWeuCN_Tooltips_Font2, 13);
   WoWeuCN_TooltipsCheckButton8:SetSize(850, 21)
   WoWeuCN_TooltipsCheckButton8.Text:SetText(WoWeuCN_Tooltips_Interface.transnameplate);
+
+  local WoWeuCN_TooltipsOptionsMode2 = WoWeuCN_TooltipsOptions:CreateFontString(nil, "ARTWORK");
+  WoWeuCN_TooltipsOptionsMode2:SetFontObject(GameFontWhite);
+  WoWeuCN_TooltipsOptionsMode2:SetJustifyH("LEFT");
+  WoWeuCN_TooltipsOptionsMode2:SetJustifyV("TOP");
+  WoWeuCN_TooltipsOptionsMode2:ClearAllPoints();
+  WoWeuCN_TooltipsOptionsMode2:SetPoint("TOPLEFT", WoWeuCN_TooltipsOptionsMode1, "BOTTOMLEFT", 0, -220);
+  WoWeuCN_TooltipsOptionsMode2:SetFont(WoWeuCN_Tooltips_Font2, 13);
+  WoWeuCN_TooltipsOptionsMode2:SetText(WoWeuCN_Tooltips_Interface.modifierkey);
+
+  local modifierChoices = {
+    { value = "NONE",  text = WoWeuCN_Tooltips_Interface.modifiernone, offset = 0,   width = 220 },
+    { value = "SHIFT", text = "Shift",                                 offset = 230, width = 110 },
+    { value = "CTRL",  text = "Ctrl",                                  offset = 350, width = 110 },
+    { value = "ALT",   text = "Alt",                                   offset = 470, width = 110 },
+  }
+  for i, choice in ipairs(modifierChoices) do
+    local button = CreateFrame("CheckButton", "WoWeuCN_TooltipsModifierButton"..i, WoWeuCN_TooltipsOptions, "SettingsCheckBoxControlTemplate");
+    button:SetPoint("TOPLEFT", WoWeuCN_TooltipsOptionsMode2, "BOTTOMLEFT", choice.offset, -5);
+    button:SetSize(choice.width, 21)
+    button.Checkbox:SetChecked(WoWeuCN_Tooltips_N_PS["modifierkey"]==choice.value)
+    button.Checkbox:SetScript("OnClick", function(self)
+      WoWeuCN_Tooltips_N_PS["modifierkey"] = choice.value;
+      WoWeuCN_Tooltips_UpdateModifierCheckButtons();
+    end);
+    button.Text:SetFont(WoWeuCN_Tooltips_Font2, 13);
+    button.Text:SetText(choice.text);
+    WoWeuCN_Tooltips_ModifierButtons[choice.value] = button;
+  end
 end
 
 local function translateTooltip(tooltip, data, kind)
@@ -621,8 +675,54 @@ local function IsMostlyWhite(style)
   return style.r and style.g and style.b and style.r > 0.9 and style.g > 0.9 and style.b > 0.9
 end
 
+function WoWeuCN_Tooltips_IsTranslationKeyDown()
+  local key = WoWeuCN_Tooltips_N_PS and WoWeuCN_Tooltips_N_PS["modifierkey"]
+  if (key == "SHIFT") then
+    return IsShiftKeyDown()
+  elseif (key == "CTRL") then
+    return IsControlKeyDown()
+  elseif (key == "ALT") then
+    return IsAltKeyDown()
+  end
+  return true
+end
+
+local function RefreshTooltipTranslation(tooltip)
+  if (tooltip == nil or not tooltip:IsShown()) then
+    return
+  end
+
+  local owner = tooltip:GetOwner()
+  local onEnter = owner and owner:GetScript("OnEnter")
+  if onEnter then
+    tooltip:Hide()
+    onEnter(owner)
+  elseif tooltip.RefreshData then
+    tooltip:RefreshData()
+  end
+end
+
+local WoWeuCN_Tooltips_ModifierWatcher = CreateFrame("Frame")
+WoWeuCN_Tooltips_ModifierWatcher:RegisterEvent("MODIFIER_STATE_CHANGED")
+WoWeuCN_Tooltips_ModifierWatcher:SetScript("OnEvent", function(self, event, key, down)
+  local configured = WoWeuCN_Tooltips_N_PS and WoWeuCN_Tooltips_N_PS["modifierkey"]
+  if (configured == nil or configured == "NONE") then
+    return
+  end
+  -- key is LSHIFT/RSHIFT/LCTRL/RCTRL/LALT/RALT
+  if (key == nil or not string.find(key, configured, 1, true)) then
+    return
+  end
+  RefreshTooltipTranslation(GameTooltip)
+  RefreshTooltipTranslation(ItemRefTooltip)
+end)
+
 local function AddTranslatedTooltipData(tooltip, translatedData, formatter)
   if (tooltip == nil or translatedData == nil or #translatedData == 0) then
+    return
+  end
+
+  if (not WoWeuCN_Tooltips_IsTranslationKeyDown()) then
     return
   end
 
